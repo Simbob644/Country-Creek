@@ -1,11 +1,9 @@
 rooms = {}
 inventory = {}
 hidden = false
-health = 10
+health = 15
 
 function init_data()
-    -- init player
-    player = make_player()
     
     -- init menus
     main_menu = {
@@ -33,40 +31,44 @@ function init_data()
         "west"
     }
 
+    death_menu = {
+        "continue?",
+        "quit?"
+    }
+
     -- init rooms
-    room1 = make_room{
-        description = "a boring and dusty room",
+
+    staff_room = make_room{
+        description = "the staff room. the window\nis nice, i guess.",
         objects = {
             make_lamp(),
-            make_lamp(),
-            make_baddie(),
-            make_baddie()
+            make_round_table(),
+            make_cabinet(),
+            make_key("staff key")
         }
     }
 
-    room2 = make_room{
-        description = "a fashionably furnished\ndining room. fancy!",
+    lobby = make_room{
+        description = "the fancy lobby. plush carpet. \nlook! a chandelier. nice.",
         objects = {
-            make_chair(),
-            make_table(),
-            make_chair()
+            make_plant()
         }
     }
 
-    room3 = make_room{
-        description = "a tiny office. cute.",
+    den = make_room{
+        description = "a cozy room with a roaring fire.\nwow, bearskin rug!",
         objects = {
-            make_chair()
+            make_plush_chair(),
+            make_plush_chair()
         }
-        
     }
 
     -- connect rooms using keyed dictionaries
-    room1.directions = { north = make_exit(room2) }
-    room2.directions = { south = make_exit(room1), west = make_exit(room3,key_lock("key","the door is locked.","you unlock the door!",false)) }
-    room3.directions = { east = make_exit(room2)}
+    staff_room.directions = { north = make_exit(lobby) }
+    lobby.directions = { south = make_exit(staff_room), north = make_exit(den) }
+    den.directions = { south = make_exit(lobby) }
     
-    current_room = room1
+    current_room = staff_room
 end
 
 -- Helper to make room exits
@@ -117,15 +119,6 @@ function code_lock(secret_code, locked_msg, unlock_msg)
     end
 end
 
-function make_player()
-    return {
-        health = 10,
-        damage = 3,
-        hidden = false,
-        inventory = {}
-    }
-end
-
 function make_room(props)
     local r = {
         description = props.description or "an empty room.",
@@ -142,7 +135,7 @@ function make_object(props)
         spr            = props.spr or 0,
         name           = name,
         description    = props.description or "nothing special.",
-        health         = props.health or 1,
+        health         = props.health,
         damage         = props.damage or 0,
         takeable       = props.takeable or false,
         take_message   = props.take_message or "you can't take that!",
@@ -176,6 +169,7 @@ function make_baddie()
     }
 end
 
+-- staff room
 function make_lamp()
     return make_object{
         spr           = 2,
@@ -189,6 +183,69 @@ function make_lamp()
         death_message = "the lamp broke!",
         use_message   = "you swing the lamp!",
         hide_odds     = 0.5
+    }
+end
+function make_round_table()
+    return make_object{
+        spr           = 8,
+        name          = "table",
+        description   = "a round, stained foldout table",
+        health        = 1,
+        damage        = 5,
+        takeable      = true,
+        take_message= "you fold up the table and\ntuck it under your arm.",
+        attack_odds   = 0.8,
+        death_message = "the table broke!",
+        use_message   = "you swing the table!",
+        hide_odds     = 0.5
+    }
+end
+function make_cabinet()
+    o = make_object{
+        spr           = 9,
+        name          = "cabinet",
+        description   = "classic locked lockers.",
+        health        = nil,
+        damage        = 10,
+        takeable      = false,
+        take_message  = "it's heavy!",
+        attack_odds   = 0.2,
+        hide_odds     = 0.95,
+        contents = {
+            make_note("the last shall be first.\nthe third is taped on the end.\nollie's caught in the middle.")
+        }
+    }
+    o.interaction = function() cabinet_interaction(o) end
+    return o
+end
+function cabinet_interaction(cabinet)
+    for item in all(inventory) do 
+        if item.name == "staff key" then
+            say("you unlocked the cabinet!")
+            cabinet.interaction = function()
+                show_contents(cabinet.contents)
+            end
+            show_contents(cabinet.contents)
+            return
+        end
+    end
+    say("it's locked!\ni think you need a key.")
+end
+
+-- lobby
+function make_plant()
+    return make_object{
+        spr           = 10,
+        name          = "plant",
+        description   = "it appears to be a\nmonstera.  posh!",
+        health        = 4,
+        damage        = 7,
+        takeable      = true,
+        take_message  = "you heft the plant over\nyour shoulder",
+        attack_odds   = 0.9,
+        death_message = "the pot shatters!\ndirt everywhere!",
+        use_message   = "you heave the plant,\npot and all!",
+        hide_odds     = 0.99
     }
 end
 
@@ -208,7 +265,7 @@ function make_chair()
     }
 end
 
-function make_table()
+function make_dining_room_table()
     o = make_object{
         spr           = 5,
         name          = "table",
@@ -221,13 +278,24 @@ function make_table()
         death_message = "the table broke!\na pity.",
         use_message   = "you heave the table!",
         hide_odds     = 0.95,
-        contents = {
-            make_note("the code is 1-2-3-4"),
-            make_key()
-        },
     }
-    o.interaction = function() show_contents(o.contents) end
     return o
+end
+
+-- den
+function make_plush_chair()
+    return make_object{
+        spr           = 3,
+        name          = "chair",
+        description   = "a plush chair",
+        health        = 10,
+        damage        = 7,
+        takeable      = true,
+        take_message  = "you hoist the chair",
+        attack_odds   = 0.4,
+        use_message   = "you heave the chair!",
+        hide_odds     = 0.9,
+    }
 end
 
 function make_note(message,special_name)
@@ -235,28 +303,26 @@ function make_note(message,special_name)
         spr           = 6,
         name          = special_name or "note",
         description   = "the note says\n    \""..(message or "blah, blah, blah").."\"",
-        health        = 3,
+        health        = nil,
         damage        = 1,
         takeable      = true,
         take_message  = "you pick up the note",
         attack_odds   = 0.01,
-        death_message = "the note is destroyed!",
         use_message   = "you whap 'em with the paper!",
-        hide_odds     = 0,
+        hide_odds     = 0
     }
 end
 
-function make_key(special_name,special_description)
+function make_key(special_name,special_description,special_sprite)
     return make_object{
-        spr           = 7,
+        spr           = special_sprite or 7,
         name          = special_name or "key",
-        description   = "a basic key." or special_description,
-        health        = 3,
+        description   = special_description or "a basic key.",
+        health        = nil,
         damage        = 1,
         takeable      = true,
         take_message  = "you pocket the key",
         attack_odds   = 0.01,
-        death_message = "the key is destroyed!",
         use_message   = "you whack 'em with a key!",
         hide_odds     = 0,
     }

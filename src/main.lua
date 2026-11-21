@@ -66,6 +66,12 @@ function _draw()
         spr(16, 0, 78)
     end
 
+    -- draw healthbar
+    if health > 0 then
+        line(16,82,16+(health*5),82,8)
+    end
+
+    color(7)
     local item_x = 0
     local item_y = 0
 
@@ -102,8 +108,9 @@ function _draw()
             if object_menu[i].agressive then
                 print("!", item_x + 38, item_y, 8)
             end
-
-            line(item_x + 10, item_y + 6, item_x + 10 + object_menu[i].health, item_y + 6, 8)
+            if object_menu[i].health != nil then
+                line(item_x + 10, item_y + 6, item_x + 10 + object_menu[i].health, item_y + 6, 8)
+            end
         end
     end
 end
@@ -142,11 +149,14 @@ verbs = {
         local attacked = choose(object_menu, "attack what?", true)
         if not attacked then return false end -- backed out!
 
+        if attacked.health == nil then
+                say("you can't attack that!")
+        end
         if #inventory == 0 then
             say("you have no items to use!")
             return false
         end
-
+        
         action_menu = object_names(inventory)
         local _, weapon_idx = choose(action_menu, "use what item?", true)
         if not weapon_idx then return false end -- backed out!
@@ -196,6 +206,7 @@ verbs = {
             add(current_room.objects, chosen)
             deli(inventory, idx)
             say("dropped "..chosen.name..".")
+            return true
         elseif choice == "look at" then
             local chosen, idx = choose(object_menu, "look at what?", true)
             if not chosen then return false end -- backed out!
@@ -284,7 +295,7 @@ function loop()
         -- update room objects after a turn-consuming action
         if action_taken then
             for o in all(current_room.objects) do
-                if o.health <= 0 then
+                if o.health != nil and o.health <= 0 then
                     del(current_room.objects, o)
                     say(o.death_message)
                 else
@@ -300,6 +311,17 @@ function loop()
                         o.agressive = not hidden
                     end
                 end
+            end
+        end
+
+        -- death
+        if health <= 0 then
+            action_menu = death_menu
+            local chosen = choose(action_menu,"you died.\n\"he had so much promise\" :(")
+            if chosen == "continue?" then
+                reload()
+            else
+                stop()
             end
         end
 
