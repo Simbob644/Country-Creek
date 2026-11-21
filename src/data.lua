@@ -56,17 +56,80 @@ function init_data()
     }
 
     den = make_room{
-        description = "a cozy room with a roaring fire.\nwow, bearskin rug!",
+        description = "the cozy den with a roaring fire.\nwow, bearskin rug!",
         objects = {
             make_plush_chair(),
             make_plush_chair()
         }
     }
 
+    dining_room = make_room{
+        description = "the beatiful dining room.",
+        objects = {
+            make_chair(),
+            make_chair(),
+            make_chair(),
+            make_dining_room_table()
+        }
+    }
+
+    kitchen = make_room{
+        description = "the kitchen.  looks a bit grimy."
+    }
+
+    pantry = make_room{
+        description = "the pantry, lined with shelves\nof food."
+    }
+
+    downstairs_hall = make_room{
+        description = "a dimly lit hall."
+    }
+
+    landing = make_room{
+        description = "the staircase landing."
+    }
+
+    office = make_room{
+        description = "the manager's office.  not\ntoo fancy."
+    }
+
+    guest_room1 = make_room{
+        description = "a guest room.  seems a bit in a\ntizzy, items strewn about."
+    }
+
+    guest_room2 = make_room{
+        description = "a guest room, though you can hardly\ntell. almost nothing was touched."
+    }
+
+    south_hallway = make_room{
+        description = "the south part of the hall.\ncomfy carpet."
+    }
+
+    north_hallway = make_room{
+        description = "the north part of the hall.\ndim light."
+    }
+
+    computer_room = make_room{
+        description = "wow! a room full of a huge computer.\ncool! the floor and walls are metal."
+    }
+
     -- connect rooms using keyed dictionaries
     staff_room.directions = { north = make_exit(lobby) }
-    lobby.directions = { south = make_exit(staff_room), north = make_exit(den) }
+    lobby.directions = { south = make_exit(staff_room), north = make_exit(den), 
+                            west = make_exit(dining_room) }
     den.directions = { south = make_exit(lobby) }
+    dining_room.directions = { east = make_exit(lobby), west = make_exit(kitchen), north = make_exit(downstairs_hall) }
+    downstairs_hall.directions = { east = make_exit(landing), south = make_exit(dining_room) }
+    landing.directions = { west = make_exit(downstairs_hall), north = make_exit(south_hallway) }
+    south_hallway.directions = { north = make_exit(north_hallway), west = make_exit(guest_room1), 
+                            east = make_exit(office), south = make_exit(landing) }
+    north_hallway.directions = { south = make_exit(south_hallway), east = make_exit(guest_room2) }
+    guest_room2.directions = { west = make_exit(north_hallway) }
+    guest_room1.directions = { east = make_exit(south_hallway) }
+    kitchen.directions = { east = make_exit(dining_room), south = make_exit(pantry) }
+    pantry.directions = { north = make_exit(kitchen) }
+
+
     
     current_room = staff_room
 end
@@ -201,7 +264,7 @@ function make_round_table()
     }
 end
 function make_cabinet()
-    o = make_object{
+    local o = make_object{
         spr           = 9,
         name          = "cabinet",
         description   = "classic locked lockers.",
@@ -266,7 +329,7 @@ function make_chair()
 end
 
 function make_dining_room_table()
-    o = make_object{
+    local o = make_object{
         spr           = 5,
         name          = "table",
         description   = "it's hand-carved mahogany.",
@@ -331,7 +394,7 @@ end
 -- common interaction types
 function show_contents(contents)
     object_menu = contents
-    if #contents == 0 then
+    if contents == nil or #contents == 0 then
         say("there's nothing here to take!")
         return false
     end

@@ -151,6 +151,7 @@ verbs = {
 
         if attacked.health == nil then
                 say("you can't attack that!")
+                return false
         end
         if #inventory == 0 then
             say("you have no items to use!")
