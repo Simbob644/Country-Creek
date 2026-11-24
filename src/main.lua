@@ -13,7 +13,7 @@ amenu_x = 18
 amenu_y = 80
 
 omenu_x = 18
-omenu_y = 30
+omenu_y = 38
 
 current_room = nil
 narration = ""
@@ -231,7 +231,7 @@ verbs = {
             narration = chosen.description
             chosen.interaction()
         else
-            say(chosen.description..",\nit doesn't do anything.")
+            say(chosen.description.."\nit doesn't do anything.")
         end
 
         return false

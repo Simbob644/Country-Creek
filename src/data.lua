@@ -39,16 +39,17 @@ function init_data()
     -- init rooms
 
     staff_room = make_room{
+        name = "staff room",
         description = "the staff room. the window\nis nice, i guess.",
         objects = {
             make_lamp(),
             make_round_table(),
-            make_cabinet(),
-            make_key("staff key")
+            make_cabinet()
         }
     }
 
     lobby = make_room{
+        name = "lobby",
         description = "the fancy lobby. plush carpet. \nlook! a chandelier. nice.",
         objects = {
             make_plant()
@@ -56,6 +57,7 @@ function init_data()
     }
 
     den = make_room{
+        name = "den",
         description = "the cozy den with a roaring fire.\nwow, bearskin rug!",
         objects = {
             make_plush_chair(),
@@ -64,6 +66,7 @@ function init_data()
     }
 
     dining_room = make_room{
+        name = "dining room",
         description = "the beatiful dining room.",
         objects = {
             make_chair(),
@@ -74,43 +77,83 @@ function init_data()
     }
 
     kitchen = make_room{
-        description = "the kitchen.  looks a bit grimy."
+        name = "kitchen",
+        description = "the kitchen.  looks a bit grimy.",
+        objects = {
+            make_kitchen_cabinet(),
+            make_stove(),
+            make_refrigerator()
+        }
     }
 
     pantry = make_room{
-        description = "the pantry, lined with shelves\nof food."
+        name = "pantry",
+        description = "the pantry, lined with shelves\nof food.",
+        objects = {
+            
+        }
     }
 
     downstairs_hall = make_room{
-        description = "a dimly lit hall."
+        name = "downstairs hall",
+        description = "a dimly lit hall.",
+        objects = {
+            
+        }
     }
 
     landing = make_room{
-        description = "the staircase landing."
+        name = "landing",
+        description = "the staircase landing.",
+        objects = {
+            
+        }
     }
 
     office = make_room{
-        description = "the manager's office.  not\ntoo fancy."
+        name = "office",
+        description = "the manager's office.  not\ntoo fancy.",
+        objects = {
+            
+        }
     }
 
     guest_room1 = make_room{
-        description = "a guest room.  seems a bit in a\ntizzy, items strewn about."
+        name = "guest room 1",
+        description = "a guest room.  seems a bit in a\ntizzy, items strewn about.",
+        objects = {
+            make_desk({make_computer_key()}),
+            make_briefcase(),
+            make_bed()
+        }
     }
 
     guest_room2 = make_room{
-        description = "a guest room, though you can hardly\ntell. almost nothing was touched."
+        name = "guest room 2",
+        description = "a guest room, though you can hardly\ntell. almost nothing was touched.",
+        objects = {
+            make_desk({make_half_note1()}),
+            make_bed()
+        }
     }
 
     south_hallway = make_room{
+        name = "south hallway",
         description = "the south part of the hall.\ncomfy carpet."
     }
 
     north_hallway = make_room{
+        name = "north hallway",
         description = "the north part of the hall.\ndim light."
     }
 
     computer_room = make_room{
-        description = "wow! a room full of a huge computer.\ncool! the floor and walls are metal."
+        name = "computer room",
+        description = "wow! a room filled with a huge computer.\ncool! the floor and walls are metal.",
+        objects = {
+            make_computer(),
+            make_key()
+        }
     }
 
     -- connect rooms using keyed dictionaries
@@ -130,7 +173,6 @@ function init_data()
     pantry.directions = { north = make_exit(kitchen) }
 
 
-    
     current_room = staff_room
 end
 
@@ -184,6 +226,7 @@ end
 
 function make_room(props)
     local r = {
+        name = props.name or "room",
         description = props.description or "an empty room.",
         objects     = props.objects or {},
         directions  = props.directions or {}
@@ -282,23 +325,13 @@ function make_cabinet()
     return o
 end
 function cabinet_interaction(cabinet)
-    for item in all(inventory) do 
-        if item.name == "staff key" then
-            say("you unlocked the cabinet!")
-            cabinet.interaction = function()
-                show_contents(cabinet.contents)
-            end
-            show_contents(cabinet.contents)
-            return
-        end
-    end
-    say("it's locked!\ni think you need a key.")
+    locked_box("locker key",cabinet)
 end
 
 -- lobby
 function make_plant()
     return make_object{
-        spr           = 10,
+        spr           = 13,
         name          = "plant",
         description   = "it appears to be a\nmonstera.  posh!",
         health        = 4,
@@ -361,9 +394,9 @@ function make_plush_chair()
     }
 end
 
-function make_note(message,special_name)
+function make_note(message,special_name,special_sprite)
     return make_object{
-        spr           = 6,
+        spr           = special_sprite or 6,
         name          = special_name or "note",
         description   = "the note says\n    \""..(message or "blah, blah, blah").."\"",
         health        = nil,
@@ -391,6 +424,139 @@ function make_key(special_name,special_description,special_sprite)
     }
 end
 
+-- kitchen
+function make_refrigerator()
+    local o = make_object{
+        spr           = 10,
+        name          = "refrigerator",
+        description   = "a white refrigerator.\na classic.",
+        health        = nil,
+        takeable      = false,
+        take_message  = "oof, it's so heavy!",
+        use_message   = "you whack 'em with a key!",
+        hide_odds     = 0.8,
+    }
+    o.interaction = function () show_contents(o) end
+    return o
+end
+function make_stove()
+    return make_object{
+        spr           = 11,
+        name          = "stove",
+        description   = "a well-used stove.",
+        health        = 24,
+        damage        = 18,
+        takeable      = true,
+        take_message  = "you drag the stove behind you.",
+        attack_odds   = 0.01,
+        use_message   = "you heave the stove!",
+        hide_odds     = 0.8,
+    }
+end
+function make_kitchen_cabinet()
+    local o = make_object{
+        spr           = 12,
+        name          = "cabinet",
+        description   = "a wooden cabinet.",
+        health        = nil,
+        takeable      = false,
+        hide_odds     = 0.8,
+        contents = {
+
+        }
+    }
+    o.interaction = function() show_contents(o.contents) end
+    return o
+end
+
+-- pantry
+function make_wall_safe()
+    local o = make_object{
+        spr           = 22,
+        name          = "wall safe",
+        description   = "a wooden cabinet.",
+        health        = nil,
+        takeable      = false,
+        hide_odds     = 0,
+        contents = {
+            make_key("master key","it's the key that unlocks\nall the guest rooms!")
+        }
+    }
+    o.interaction = function() locked_box("key",o) end
+    return o
+end
+function make_pantry_shelves()
+end
+
+-- office
+function make_office_desk()
+    make_desk({make_note("this is my formal resignation\ni want nothing more to\ndo with this business!\n~ margret style"),
+        make_key("locker key")})
+end
+function make_office_bookshelf()
+end
+
+-- computer room
+function make_computer()
+end
+
+-- guest room 1 (pickpocket)
+function make_briefcase()
+    return make_object{
+        spr           = 19,
+        name          = "briefcase",
+        description   = "a nice leather briefcase.\nyou look inside and see\nnothing but watches and\nwallets.  weird!",
+        health        = 10,
+        damage        = 9,
+        takeable      = true,
+        take_message  = "pick up the briefcase.",
+        attack_odds   = 0.79,
+        use_message   = "you clobber 'em with the briefcase!",
+        hide_odds     = 0.02,
+    }
+end
+function make_bed()
+    return make_object{
+        spr           = 20,
+        name          = "bed",
+        description   = "a comfy bed.",
+        health        = 24,
+        damage        = 18,
+        takeable      = true,
+        take_message  = "you drag the bed behind you.",
+        attack_odds   = 0.01,
+        use_message   = "you heave the bed!",
+        hide_odds     = 0.95,
+    }
+end
+function make_computer_key()
+    local c = make_key("thingy","a weird chip of some sort",15)
+    c.take_message = "whatever it is,\nyou're taking it."
+    return c
+end
+
+-- guest room 2 (alien)
+function make_half_note1()
+    local n = make_note("105","torn slip",21)
+    n.description = "it's half chewed, probably by\n mice.  "..n.description
+    return n
+end
+function make_desk(contents)
+    local o = make_object{
+        spr           = 14,
+        name          = "desk",
+        description   = "a well-made desk.",
+        health        = nil,
+        takeable      = false,
+        hide_odds     = 0.8,
+        contents = contents
+    }
+    o.interaction = function() show_contents(o.contents) end
+    return o
+end
+
+
+
 -- common interaction types
 function show_contents(contents)
     object_menu = contents
@@ -408,4 +574,19 @@ function show_contents(contents)
     end
     say(chosen.take_message)
     return true
+end
+
+function locked_box(key_name,obj,fail_message,success_message)
+    for item in all(inventory) do 
+        if item.name == key_name then
+            say(success_message or ("you unlocked the "..item.name.."!"))
+            del(inventory,item)
+            obj.interaction = function()
+                show_contents(obj.contents)
+            end
+            show_contents(obj.contents)
+            return
+        end
+    end
+    say(fail_message or "it's locked!\ni think you need a key.")
 end
