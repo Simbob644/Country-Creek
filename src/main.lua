@@ -4,7 +4,11 @@ action_menu = nil
 -- takes a table of objects
 object_menu = nil
 
+-- takes a list of strings
 active_menu = nil
+
+-- takes a list of integers
+code_menu = {0,0,0,0}
 
 vert_item_split = 10
 hor_item_split = 58
@@ -14,6 +18,13 @@ amenu_y = 80
 
 omenu_x = 18
 omenu_y = 38
+
+cmenu_x = 18
+cmenu_y = 40
+
+cmenu_split = 8
+
+code_return = ""
 
 current_room = nil
 narration = ""
@@ -28,7 +39,7 @@ function _init()
 end
 
 function _update()
-    if active_menu then
+    if active_menu == object_menu or active_menu == action_menu then
         if btnp(1) then
             hover_item += 1
         elseif btnp(0) then
@@ -46,6 +57,28 @@ function _update()
             select_index = nil
         elseif btnp(❎) then
             select_index = nil
+            assert(coresume(l))
+        end
+    elseif active_menu == code_menu then
+        if btnp(1) then
+            hover_item += 1
+        elseif btnp(0) then
+            hover_item -= 1
+        elseif btnp(3) then
+            code_menu[hover_item] -= 1
+        elseif btnp(2) then
+            code_menu[hover_item] += 1
+        end
+        hover_item = mid(1, hover_item, #code_menu)
+        if btnp(🅾️) then
+            code_return = ""
+            for i in ipairs(code_menu) do
+                code_return = code_return..tostr(code_menu[i])
+            end
+            assert(coresume(l))
+            code_return = nil
+        elseif btnp(❎) then
+            code_return = nil
             assert(coresume(l))
         end
     end
@@ -110,6 +143,18 @@ function _draw()
             end
             if object_menu[i].health != nil then
                 line(item_x + 10, item_y + 6, item_x + 10 + object_menu[i].health, item_y + 6, 8)
+            end
+        end
+    end
+
+    -- update code menu
+    if active_menu == code_menu then
+        for i,letter in ipairs(code_menu) do
+            item_x = cmenu_x+((i-1)*cmenu_split)
+            item_y = cmenu_y
+            print(letter, item_x,cmenu_y)
+            if i == hover_item then
+                spr(18,item_x-3,item_y-8-(sin(time())))
             end
         end
     end
@@ -342,4 +387,20 @@ function object_names(tabl)
         add(names, t.name)
     end
     return names
+end
+
+function input_code(code,message)
+    narration = message or "input code"
+    local from_string = split(code,"")
+    for i in ipairs(from_string) do
+        from_string[i] = 0
+    end
+    code_menu = from_string
+    object_menu = nil
+    active_menu = code_menu
+    yield()
+    if code_return == nil then
+        return nil
+    end
+    return code_return == code
 end

@@ -44,7 +44,8 @@ function init_data()
         objects = {
             make_lamp(),
             make_round_table(),
-            make_cabinet()
+            make_cabinet(),
+            test_code_box()
         }
     }
 
@@ -149,7 +150,7 @@ function init_data()
 
     computer_room = make_room{
         name = "computer room",
-        description = "wow! a room filled with a huge computer.\ncool! the floor and walls are metal.",
+        description = "wow! a room filled with a huge\ncomputer. cool! the floor and\nwalls are metal.",
         objects = {
             make_computer(),
             make_key()
@@ -166,6 +167,8 @@ function init_data()
     landing.directions = { west = make_exit(downstairs_hall), north = make_exit(south_hallway) }
     south_hallway.directions = { north = make_exit(north_hallway), west = make_exit(guest_room1), 
                             east = make_exit(office), south = make_exit(landing) }
+    office.directions = { west = make_exit(south_hallway), east = make_exit(computer_room) }
+    computer_room.directions = { west = make_exit(office) }
     north_hallway.directions = { south = make_exit(south_hallway), east = make_exit(guest_room2) }
     guest_room2.directions = { west = make_exit(north_hallway) }
     guest_room1.directions = { east = make_exit(south_hallway) }
@@ -173,7 +176,7 @@ function init_data()
     pantry.directions = { north = make_exit(kitchen) }
 
 
-    current_room = staff_room
+    current_room = computer_room
 end
 
 -- Helper to make room exits
@@ -209,17 +212,16 @@ function key_lock(key_name, locked_msg, unlock_msg, consume)
 end
 
 -- Reusable factory for code locks
-function code_lock(secret_code, locked_msg, unlock_msg)
-    return function(exit)
-        -- say(locked_msg or "a keypad blocks the way.")
-        -- local guess = enter_code(#secret_code) -- your keypad helper
-        -- if guess == secret_code then
-        --     say(unlock_msg or "beep! the lock clicks open.")
-        --     exit.lock = nil
-        --     return true
-        -- end
-        -- say("wrong code!")
-        say("code locks aren't implemented yet")
+function code_lock(secret_code, input_message)
+    local result = input_code(secret_code,input_message)
+    if result == nil then
+        return false
+    end
+    if result then
+        say("the code works!")
+        return true
+    else
+        say("wrong code!")
         return false
     end
 end
@@ -255,6 +257,24 @@ function make_object(props)
         interaction = props.interaction,
         contents = props.contents
     }
+end
+
+function test_code_box()
+    local o = make_object{
+        spr           = 2,
+        name          = "code test",
+        description   = "a fashionable lamp",
+        health        = 1,
+        damage        = 5,
+        takeable      = true,
+        take_message= "you stuff the lamp into your\npocket.  it's a tight fit!",
+        attack_odds   = 0.8,
+        death_message = "the lamp broke!",
+        use_message   = "you swing the lamp!",
+        hide_odds     = 0.5
+    }
+    o.interaction = function() code_lock("1234") end
+    return o
 end
 
 function make_baddie()
@@ -498,6 +518,20 @@ end
 
 -- computer room
 function make_computer()
+    local o = make_object{
+        spr           = 14,
+        name          = "computer",
+        description   = "a super sci-fi computer!",
+        health        = nil,
+        takeable      = false,
+        hide_odds     = 0.8,
+    }
+    o.interaction = function() 
+        if code_lock("092461","looks like the computer\nneeds a code.") then
+            say("the computer is now unlocked")
+        end
+    end
+    return o
 end
 
 -- guest room 1 (pickpocket)
