@@ -10,6 +10,9 @@ active_menu = nil
 -- takes a list of integers
 code_menu = {0,0,0,0}
 
+-- takes rooms
+navigation_menu = nil
+
 vert_item_split = 10
 hor_item_split = 58
 
@@ -66,8 +69,14 @@ function _update()
             hover_item -= 1
         elseif btnp(3) then
             code_menu[hover_item] -= 1
+            if code_menu[hover_item] < 0 then
+                code_menu[hover_item] = 9
+            end
         elseif btnp(2) then
             code_menu[hover_item] += 1
+            if code_menu[hover_item] > 9 then
+                code_menu[hover_item] = 0
+            end
         end
         hover_item = mid(1, hover_item, #code_menu)
         if btnp(🅾️) then
@@ -157,6 +166,28 @@ function _draw()
                 spr(18,item_x-3,item_y-8-(sin(time())))
             end
         end
+    end
+
+    -- update navigation menu
+    if navigation_menu != nil then
+        spr(32,56,40,2,2)
+        local room = current_room.directions.north
+        if room then
+            print(room.to.name,65-(#room.to.name)*2,31)
+        end
+        room = current_room.directions.south
+        if room then
+            print(room.to.name,65-(#room.to.name)*2,60)
+        end
+        room = current_room.directions.east
+        if room then
+            print(room.to.name,76,46)
+        end
+        room = current_room.directions.west
+        if room then
+            print(room.to.name,max(0,52-((#room.to.name)*4)),46)
+        end
+        
     end
 end
 
@@ -264,7 +295,7 @@ verbs = {
 
     ["interact"] = function()
         if #current_room.objects == 0 then
-            say("there's nothing here to interact with!")
+            say("there's nothing here\nto interact with!")
             return false
         end
 
@@ -302,8 +333,11 @@ verbs = {
     end,
 
     ["move"] = function()
-        action_menu = navigation_menu
+        action_menu = navigation_choice
+        object_menu = nil
+        navigation_menu = current_room.directions
         local dir = choose(action_menu, "choose a direction.", true)
+        navigation_menu = nil
         if not dir then return false end
     
         local exit = current_room.directions[dir]
@@ -318,11 +352,14 @@ verbs = {
     
         current_room = exit.to
         say("you head "..dir..".")
+
+        
         return false
     end
 }
 
 function loop()
+    play_intro()
     while true do
         action_menu = main_menu
         object_menu = current_room.objects
@@ -398,6 +435,7 @@ function input_code(code,message)
     code_menu = from_string
     object_menu = nil
     active_menu = code_menu
+    hover_item = 1
     yield()
     if code_return == nil then
         return nil

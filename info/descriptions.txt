@@ -1,0 +1,191 @@
+COUNTRY CREEK — BASE DESCRIPTIONS & DIALOGUE TO FILL
+=====================================================
+Instructions:
+- Write your text right after the colon on each line.
+- Leave "(optional)" lines blank to keep the shown default.
+- Use <new page> anywhere you want a dialogue break/next page.
+- Don't worry about lowercase or 32-char line wrapping — I'll format
+  everything for PICO-8 when pulling this into src/data.lua.
+- Tell me when you're ready for me to apply this file.
+
+=====================================================
+1. DEN — BEARSKIN RUG & PANTRY KEY
+=====================================================
+
+[bearskin rug] (container in den holding pantry key; spr 26)
+name (optional, default: bearskin rug):
+description: a thick, black bearskin rug.  i wonder who got the bear?
+takeable (optional, default: no):
+take_message (optional, default: you can't take that!): the rug is stuck to the floor.
+empty_msg (optional, default: there's nothing here to take!): the rug is clean.
+
+[pantry key] (inside bearskin rug; spr 7)
+description: a pretty simple key.
+take_message (optional, default: you pocket the key):
+
+=====================================================
+2. KITCHEN -> PANTRY DOOR
+=====================================================
+
+[kitchen -> pantry lock] (requires pantry key, consumed on use)
+locked_msg (optional, default: it's locked. you need a pantry key.):
+unlock_msg (optional, default: you unlocked it with the pantry key!):
+
+=====================================================
+3. PANTRY — WALL SAFE, SHELVES & TUNA
+=====================================================
+
+[wall safe] (in pantry; code 1486; holds master key; spr 22)
+description: a solid wall safe.  fireproof too, cool!
+code_prompt (optional, default: input code):
+
+[pantry shelves] (container in pantry holding tuna; spr 26)
+name (optional, default: shelves): 
+description: well worn, wooden shelves
+take_message (optional, default: you can't take that!):
+empty_msg (optional, default: there's nothing here to take!): the shelves are empty.
+
+[tuna] (inside pantry shelves; given to cat; spr 26)
+name (optional, default: tuna): tuna can
+description: "fish: it's good!"
+take_message: you pick up the can.
+use_message (optional, default: you swing the <name>!): you chuck the can!
+
+=====================================================
+4. OFFICE — BOOKSHELF & HIDDEN DOOR
+=====================================================
+
+[bookshelf] (in office; 3-book swap puzzle -> unlocks computer room; spr 26)
+description: a solid bookshelf.  quite handsome.
+take_message (optional, default: you can't take that!): it's a bit too heavy to carry.
+unlocked_msg (shown when books are put in the right order): there is a clunking sound and the bookshelf slides away to reveal a secret room!  wizard!
+already_solved_msg (shown if interacted with again after solving): that was so cool!
+
+=====================================================
+5. GUEST ROOM DOORS (SOUTH HALLWAY -> GR1, NORTH HALLWAY -> GR2)
+=====================================================
+
+[master key doors] (requires master key, NOT consumed on use)
+locked_msg (optional, default: it's locked. you need a master key.): it's locked.  i think there was some kind of master key that could unlock these doors.
+unlock_msg (optional, default: you unlocked it with the master key!):
+
+=====================================================
+6. SOUTH HALLWAY — CAT, MOUSE HOLE & SECOND HALF-CODE SLIP
+=====================================================
+
+[cat] (in south_hallway; give tuna -> adds mouse hole, deletes cat; spr 26)
+name (optional, default: cat):
+description: an orange tabby cat.  mean!
+waiting_msg (when interacted with before holding tuna): <TAB>"hisss"\ndid he just swipe at you?  where'd you learn your manners?
+fed_msg (when given tuna and cat walks away): he seems to be satiated by the tuna and walks off.
+take_message (optional, default: get your filthy mitts off me!): *scratch!*\nouch! he doesn't seem to be wanting to be picked up...
+
+[mouse hole] (spawns in south_hallway when cat leaves; holds 461 slip; spr 26)
+name (optional, default: mouse hole):
+description: a hole in the wall, if you will.
+empty_msg (optional, default: there's nothing here to take!): better leave the mouse alone.
+
+[half_note2 — 461 slip] (inside mouse hole; spr 21)
+(Note: guest_room2's 092 slip says: "it's half chewed, probably by mice.  the note says '092'")
+name (optional, default: torn slip):
+description (include 461): a half torn note.
+
+=====================================================
+7. COMPUTER ROOM — COMPUTER, COMPUTER DESK & SAFE CODE NOTE
+=====================================================
+
+[computer] (in computer_room; needs code 092461 + thingy; unlocks closet; spr 26)
+Name: monitor
+missing_key_msg (shown if 092461 is entered without thingy in inventory): it worked, but it looks like you also need some kind of key to activate it.
+unlocked_msg (optional, current: the computer is now unlocked): the computer activates! you hear a weird buzzing sound coming from the hallway.  what could that be?
+already_unlocked_msg (optional, defaults to unlocked_msg): the computer is on and it did something...
+
+[computer desk] (in computer_room; holds 1486 safe code note; spr 26)
+name (optional, default: desk): computer
+description (optional, default: a well-made desk.): this computer is huge!  it must be super powerful!
+empty_msg (optional, default: there's nothing here to take!):
+
+[safe code note] (on computer desk in computer_room; code 1486; spr 6)
+name (optional, default: note):
+message (include 1486; shown inside 'the note says "..."'): the note says "safe code: 1486"
+
+=====================================================
+8. LANDING -> CLOSET & ALIEN
+=====================================================
+
+[landing -> closet lock] (locked until computer is unlocked)
+locked_msg: you jiggle the handle, but the door is locked.
+
+[closet room] (south of landing)
+description: a boring closet.  spiders, ugh.
+
+[alien] (spawns in office when computer activates; spr 26)
+name (optional, default: alien):
+description: a little bug eyed creature.  what even is he?
+stats (optional, default: health=10, damage=3, attack_odds=0.5, hide_odds=0.09, agressable=true):
+attack_message: the alien swings his little fist!
+death_message: the alien disappears in a puff of gas!
+take_message (optional, default: you can't take that!): the alien is squirming too much to carry.
+
+
+=====================================================
+9. STORY: INTRO -> COOK'S QUEST -> STAFF MEETING -> ABDUCTION
+=====================================================
+(Imported into src/data.lua.)
+
+[intro] (shown at game start, before you get control; you end in the staff room)
+intro pages (use <new page> between pages; last page should tell you to go talk to the cook):
+You are the newest employee at Country Creek Bed and Breakfast!  The manager just gave you your apron, you should be so proud!
+<new page>
+Manager
+"We are glad to have you here at the CCB&B.  Well, no use dilly dallying, it's almost time for dinner.  Go see what the cook needs done."
+<new page>
+Just go North and then West until you reach the kitchen.
+
+[dining room -> stairwell lock] (before the abduction)
+locked_msg (you need to do your work): this is no time to explore, you have work to do!
+
+[lobby -> front door lock]
+working_msg (before the abduction; you're working and can't leave): you can't leave now, you just started work!
+locked_msg (after the abduction; it's literally locked): the front door is locked!  the only one with the key is the manager, you better go find him.
+
+[cook — pantry key quest]
+quest_msg (first talk; asks you to fetch the pantry key from the den): so you're the newbie, huh?  Good timing, i dropped the key to the pantry in the den.  Go grab that for me.
+reminder_msg (talking again without the key): c'mon, we don't have all day!
+key_accepted_msg (you hand him the key; he unlocks the pantry; patrons arrive): thanks, now I'm ready to prepare food.  Go take the orders of the patrons, they should be in the dining room by now.
+already_opened_msg (optional, default: key_accepted_msg — if you already unlocked the pantry yourself): (same message)
+
+[cook — staff meeting] (talk to him after all 3 patrons are served; he leaves the kitchen)
+meeting_msg: nice work.  While you were doing that, the manager called a meeting in the staff room.  The patrons have finished eating and gone to their rooms, we should bounce too.
+staff_room_msg (what he says if you talk to him in the staff room): I haven't the faintest what this meeting is for.
+
+[manager] (in staff room during the meeting; talking to him starts the abduction; spr 26)
+name (optional, default: manager): 
+description: look, it's the manager, he runs this show.
+announcement (gets cut short by the abduction; use <new page> for multiple pages):
+I'm sure you're all wondering why I called this meeting.  I just want to cover a few things.  First welcoming our newest member of the team.
+<new page>
+I know we have a reputation for strange goings on, but I'm sure soon we'll feel like fa...
+
+[waiter] (in staff room during the meeting; spr 26)
+name (optional, default: waiter): employee
+description: I think this guy helps take out the trash?
+dialogue: hey man, don't think you're gonna steal my promotion!
+
+[abduction] (right after the announcement is cut short; everyone disappears)
+abduction pages (use <new page> for multiple pages):
+Suddenly, there is a bright flash, blinding you!
+<new page>
+...
+<new page>
+When you come to, everyone is gone.  You check the clock and it reads 9:57 PM! How long have you been out?  Where is everyone?
+
+staff room description after abduction (optional, default: unchanged):
+
+[ending] (stored for later; not shown anywhere yet)
+ending pages (use <new page> for multiple pages):
+You made it out.  Just in time, too! The whole building explodes in a fiery inferno.  At least the aliens will never be able to invade earth.
+<new page>
+You never know why the aliens never abducted you, but you do know one thing: you need better choice of workplace.
+<new page>
+The end
