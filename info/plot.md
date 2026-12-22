@@ -34,7 +34,7 @@ flowchart TD
 10. Guest room 2, half of code, evidence of mouse.
 11. Cat is guarding mouse hole, needs tuna from pantry; second half of code is in mouse hole.
 12. Computer turns on closet portal (turning the closet into a portal to the alien spaceship); the first alien spawns in the office on your way back to the closet.
-13. Enter the spaceship through the closet portal — sneak around, save your compatriots, set the ship for self-destruction, and escape. *(Plot point & section still needs to be fully fleshed out.)*
+13. Enter the spaceship through the closet portal — sneak or fight through the Portal Room, Nav Room, Stasis Room, and Reactor Room, release your compatriots, get the reactor self-destruct code (`806413`) from the manager, arm self-destruct, defeat the Big Alien (gives up after 1 attack), and escape out the Inn's front door. *(Transcribed from `info/IMG_0097.heic`.)*
 
 ### Story Stages (implemented)
 
@@ -81,6 +81,9 @@ The front door leads to a dummy `front_door` room that is never entered; its loc
   - First half: **`092`** *(torn slip in Guest Room 2 desk)*
   - Second half: **`461`** *(torn slip in South Hallway mouse hole, revealed after giving tuna to the cat)*
 
+### Reactor Self-Destruct Code
+- **`806413`** *(given by the manager in the Stasis Room after releasing your compatriots; entered into the Reactor Computer to arm self-destruct and spawn the Big Alien in the Portal Room)*
+
 ---
 
 ## Floor Layout Reference (Sketch)
@@ -94,13 +97,19 @@ Compass: **N** up, **S** down, **W** left, **E** right.
 - **Dining room** (W of Lobby, E of Kitchen, S of stairwell): table, chairs, patrons
 - **Kitchen** (W of Dining room, N of Pantry): cabinet, stove, fridge, counter, cook
 - **Pantry** (S of Kitchen): shelves, safe
-- **Stairwell / Elevator** (N of Dining room): stairs to F2; elevator (out of order)
+- **Stairwell** (N of Dining room): stairs to F2
 
 ### F2 (Second Floor)
-- **Landing** (top of stairs, S of South Hallway): elevator (W), **closet** (S — locked until computer unlocked; portal)
+- **Landing** (top of stairs, S of South Hallway): **closet** (S — locked until computer unlocked; portal)
 - **South Hallway (`SH`)** (N of Landing, E of Guest room 1, W of Office, S of North Hallway): cat *(give tuna -> spawns mouse hole holding second half of code, cat leaves)*
 - **North Hallway** (N of South Hallway, W of Guest Room 2): window (W wall)
 - **Guest room 1** (W of South Hallway)
 - **Guest room 2** (E of North Hallway)
 - **Office** (E of South Hallway, W of Computer Room): desk, **secret bookshelf** (E wall, hidden until solved — sets `office.directions.east` to Computer Room), *(first alien spawns here when computer activates)*
 - **Computer Room** (E of Office, behind secret bookshelf): monitor *(code 092461 + thingy)*, computer *(holds safe code 1486 note)*
+
+### Spaceship (via Landing S `portal` after Computer Room monitor activates)
+- **Portal Room** (W of Landing via `closet door` east exit; E of Nav Room): two consoles/desks, `alienito` (extra-small pick-up-able alien), 1 alien *(you can leave freely until compatriots are freed; after that, you must arm self-destruct and get past the Big Alien who spawns here and blocks the Closet Door until attacked once)*
+- **Nav Room** (W of Portal Room, S of Reactor Room, N of Stasis Room): Magnificent Hover Chair, nav computer *(alien plan to invade Earth)*, 3 aliens, window (W wall)
+- **Reactor Room** (N of Nav Room): reactor, reactor computer *(code `806413`)*, 1 alien
+- **Stasis Room** (S of Nav Room): stasis pods, stasis computer *(frees compatriots; manager gives code `806413` and unlocks front door)*, 1 alien

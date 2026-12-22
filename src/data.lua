@@ -1,5 +1,7 @@
 rooms = {}
 inventory = {}
+max_inventory = 8
+inventory_full_msg = "your pockets are stuffed to\nbursting!"
 hidden = false
 health = 15
 
@@ -12,8 +14,25 @@ function init_data()
         "move",
         "take",
         "inventory",
-        "interact"
+        "interact",
+        "map"
     }
+
+    map_menu = {
+        "change floor"
+    }
+
+    map_floors = {
+        { name = "floor 1",   mx = 0, my = 0, w = 3, h = 3 },
+        { name = "floor 2",   mx = 4, my = 0, w = 4, h = 3 },
+        { name = "spaceship", mx = 9, my = 0, w = 2, h = 3 }
+    }
+
+    for x = 0, 11 do
+        for y = 0, 3 do
+            mset(x, y, 0)
+        end
+    end
 
     dialogue_menu = {
         "continue"
@@ -36,20 +55,31 @@ function init_data()
         "quit?"
     }
 
+    death_messages = {
+        "you died.\n\"he had so much promise\" :(",
+        "give up?  retire?"
+    }
+
     -- story stages: "intro", "key_quest", "serving", "meeting", "abducted"
     story_stage = "intro"
     seated_chairs = {}
+    portal_checkpoint = false
+    compatriots_freed = false
+    self_destruct_armed = false
+    big_alien_defeated = false
+    reactor_code = "806413"
 
     intro_pages = {
         "you are the newest employee at\ncountry creek bed and breakfast!\nthe manager just gave you your\napron, you should be so proud!",
-        "manager\n\"we are glad to have you here at\nthe ccb&b.  well, no use dilly\ndallying, it's almost time for\ndinner.  go see what the cook\nneeds done.\"",
-        "just go north and then west\nuntil you reach the kitchen."
+        "manager:\n\"we are glad to have you here at\nthe ccb&b.  here's a map in\ncase you get lost.  well, no use dilly\ndallying, it's almost time for\ndinner.  go see what the cook\nneeds done.",
+        "\"just go north and then west\nuntil you reach the kitchen.\""
     }
 
     -- init rooms
 
     staff_room = make_room{
         name = "staff room",
+        floor = 1, mx = 2, my = 2,
         description = "the staff room. the window\nis nice, i guess.",
         objects = {
             make_lamp(),
@@ -60,6 +90,7 @@ function init_data()
 
     lobby = make_room{
         name = "lobby",
+        floor = 1, mx = 2, my = 1,
         description = "the fancy lobby. plush carpet. \nlook! a chandelier. nice.",
         objects = {
             make_plant()
@@ -68,6 +99,7 @@ function init_data()
 
     den = make_room{
         name = "den",
+        floor = 1, mx = 2, my = 0,
         description = "the cozy den with a roaring\nfire. wow, bearskin rug!",
         objects = {
             make_plush_chair(),
@@ -102,6 +134,7 @@ function init_data()
 
     dining_room = make_room{
         name = "dining room",
+        floor = 1, mx = 1, my = 1,
         description = "the beautiful dining room.",
         objects = {
             make_chair(),
@@ -116,6 +149,7 @@ function init_data()
 
     kitchen = make_room{
         name = "kitchen",
+        floor = 1, mx = 0, my = 1,
         description = "the kitchen.  looks a bit grimy.",
         objects = {
             make_kitchen_cabinet(),
@@ -128,6 +162,7 @@ function init_data()
 
     pantry = make_room{
         name = "pantry",
+        floor = 1, mx = 0, my = 2,
         description = "the pantry, lined with shelves\nof food.",
         objects = {
             make_wall_safe(),
@@ -137,6 +172,7 @@ function init_data()
 
     downstairs_hall = make_room{
         name = "stairwell",
+        floor = 1, mx = 1, my = 0,
         description = "a dimly lit hall.",
         objects = {
             
@@ -145,6 +181,7 @@ function init_data()
 
     landing = make_room{
         name = "landing",
+        floor = 2, mx = 5, my = 2,
         description = "the staircase landing.",
         objects = {
             
@@ -153,6 +190,7 @@ function init_data()
 
     office = make_room{
         name = "office",
+        floor = 2, mx = 6, my = 1,
         description = "the manager's office.  not\ntoo fancy.",
         objects = {
             make_office_desk(),
@@ -164,6 +202,7 @@ function init_data()
 
     guest_room1 = make_room{
         name = "guest room 1",
+        floor = 2, mx = 4, my = 1,
         description = "a guest room.  seems a bit in a\ntizzy, items strewn about.",
         objects = {
             make_desk({make_computer_key()}),
@@ -174,6 +213,7 @@ function init_data()
 
     guest_room2 = make_room{
         name = "guest room 2",
+        floor = 2, mx = 6, my = 0,
         description = "a guest room, though you can\nhardly tell. almost nothing\nwas touched.",
         objects = {
             make_desk({make_half_note1()}),
@@ -183,6 +223,7 @@ function init_data()
 
     south_hallway = make_room{
         name = "south hallway",
+        floor = 2, mx = 5, my = 1,
         description = "the south part of the hall.\ncomfy carpet.",
         objects = {
             make_cat()
@@ -191,15 +232,18 @@ function init_data()
 
     north_hallway = make_room{
         name = "north hallway",
+        floor = 2, mx = 5, my = 0,
         description = "the north part of the hall.\ndim light."
     }
 
     computer_room = make_room{
         name = "computer room",
+        floor = 2, mx = 7, my = 1,
         description = "wow! a room filled with a huge\ncomputer. cool! the floor and\nwalls are metal.",
         objects = {
             make_monitor(function()
-                landing.directions.south.lock = nil
+                portal_checkpoint = true
+                landing.directions.south = make_exit(portal_room, nil, "portal")
                 add(office.objects, make_alien())
             end),
             make_computer()
@@ -211,21 +255,56 @@ function init_data()
         description = "a boring closet.  spiders, ugh."
     }
 
-    -- dummy room: only exists so the lobby can show "front door"
-    -- in the navigation menu. the lock never lets you in.
+    -- spaceship rooms
+    portal_room = make_room{
+        name = "portal room",
+        floor = 3, mx = 10, my = 1,
+        description = "wow!  a futuristic spaceship!"
+    }
+
+    nav_room = make_room{
+        name = "nav room",
+        floor = 3, mx = 9, my = 1,
+        description = "it's the navigation room! wow,\nwhat the sci-fi!"
+    }
+
+    reactor_room = make_room{
+        name = "reactor room",
+        floor = 3, mx = 9, my = 0,
+        description = "pipes and valves and whirring\nand spinning everywhere!  looks\nlike the reactor room!"
+    }
+
+    stasis_room = make_room{
+        name = "stasis room",
+        floor = 3, mx = 9, my = 2,
+        description = "a room full of stasis pods,\ncreepy!"
+    }
+
+    reset_spaceship()
+
+    -- dummy rooms: only exist so rooms can show non-exit features
+    -- in the navigation menu. their locks never let you in.
     front_door = make_room{ name = "front door" }
+    window = make_room{ name = "window" }
+    fireplace = make_room{ name = "fireplace" }
 
     -- connect rooms using keyed dictionaries
     local master_locked_msg = "it's locked.  i think there was\nsome kind of master key that\ncould unlock these doors."
 
-    staff_room.directions = { north = make_exit(lobby) }
+    staff_room.directions = {
+        north = make_exit(lobby),
+        south = make_exit(window, staff_window_lock)
+    }
     lobby.directions = {
         south = make_exit(staff_room),
         north = make_exit(den),
         west  = make_exit(dining_room),
         east  = make_exit(front_door, front_door_lock)
     }
-    den.directions = { south = make_exit(lobby) }
+    den.directions = {
+        south = make_exit(lobby),
+        north = make_exit(fireplace, wall_lock("there's a roaring fire, toasty!"))
+    }
     dining_room.directions = {
         east  = make_exit(lobby),
         west  = make_exit(kitchen),
@@ -254,7 +333,8 @@ function init_data()
     computer_room.directions = { west = make_exit(office) }
     north_hallway.directions = {
         south = make_exit(south_hallway),
-        east = make_exit(guest_room2, key_lock("master key", master_locked_msg, nil, false))
+        east = make_exit(guest_room2, key_lock("master key", master_locked_msg, nil, false)),
+        west = make_exit(window, wall_lock("the window shows the parking\nlot.  not a great view."))
     }
     guest_room2.directions = { west = make_exit(north_hallway) }
     guest_room1.directions = { east = make_exit(south_hallway) }
@@ -264,8 +344,22 @@ function init_data()
     }
     pantry.directions = { north = make_exit(kitchen) }
 
+    portal_room.directions = {
+        east = make_exit(landing, portal_exit_lock, "closet door"),
+        west = make_exit(nav_room)
+    }
+    nav_room.directions = {
+        east  = make_exit(portal_room),
+        north = make_exit(reactor_room),
+        south = make_exit(stasis_room),
+        west  = make_exit(window, wall_lock("you can see the vastness of\nspace.  it makes you\nthoughtful..."))
+    }
+    reactor_room.directions = { south = make_exit(nav_room) }
+    stasis_room.directions = { north = make_exit(nav_room) }
+
 
     current_room = staff_room
+    visit_room(current_room)
 end
 
 -- story
@@ -275,12 +369,87 @@ function play_intro()
 end
 
 function front_door_lock()
-    if story_stage == "abducted" then
-        -- later: once the ending trigger exists,
-        -- call end_game() here instead
+    if self_destruct_armed and compatriots_freed then
+        end_game()
+    elseif story_stage == "abducted" then
         say("the front door is locked!  the\nonly one with the key is the\nmanager, you better go find him.")
     else
         say("you can't leave now, you just\nstarted work!")
+    end
+    return false
+end
+
+function portal_exit_lock()
+    if compatriots_freed and not self_destruct_armed then
+        say("you still need to stop the alien\ninvasion.  given the opportunity\nto do the right thing, one is\nmorally obligated to perform.")
+        return false
+    elseif self_destruct_armed and not big_alien_defeated then
+        say("the door is blocked by that big\nalien's voluptuous body.")
+        return false
+    end
+    return true
+end
+
+function reset_spaceship()
+    compatriots_freed = false
+    self_destruct_armed = false
+    big_alien_defeated = false
+    portal_room.objects = {
+        make_portal_console(),
+        make_portal_console(),
+        make_small_alien(),
+        make_alien()
+    }
+    nav_room.objects = {
+        make_hover_chair(),
+        make_nav_computer(),
+        make_alien(),
+        make_alien(),
+        make_alien()
+    }
+    reactor_room.objects = {
+        make_reactor(),
+        make_reactor_computer(),
+        make_alien()
+    }
+    stasis_room.objects = {
+        make_stasis_pods(),
+        make_stasis_computer(),
+        make_alien()
+    }
+end
+
+function respawn_at_computer_room()
+    for item in all(inventory) do
+        if item.name == "alienito" or item.name == "hover chair" then
+            del(inventory, item)
+        end
+    end
+    for r in all({portal_room, nav_room, reactor_room, stasis_room}) do
+        for o in all(r.objects) do
+            if o.takeable and o.name != "alienito" and o.name != "hover chair" then
+                add(computer_room.objects, o)
+            end
+        end
+    end
+    reset_spaceship()
+    for o in all(office.objects) do
+        if o.name == "alien" then
+            o.health = 10
+            o.agressive = false
+        end
+    end
+    health = 15
+    hidden = false
+    just_hid = false
+    current_room = computer_room
+end
+
+function staff_window_lock()
+    if story_stage == "abducted" then
+        say("you can hardly see the creek\noutside, except by the\nmoonlight.")
+    else
+        say("the window looks out to the\ncountryside.  beautiful in the\nafternoon sun!")
     end
     return false
 end
@@ -356,24 +525,32 @@ function start_abduction()
 end
 
 function make_manager()
-    local m = make_npc(nil, "manager", 26, "look, it's the manager, he runs\nthis show.")
+    local m = make_npc(nil, "manager", 25, "look, it's the manager, he runs\nthis show.")
     m.is_staff = true
     m.interaction = start_abduction
     return m
 end
 
 function make_waiter()
-    local w = make_npc("hey man, don't think you're\ngonna steal my promotion!", "employee", 26, "i think this guy helps take out\nthe trash?")
+    local w = make_npc("hey man, don't think you're\ngonna steal my promotion!", "employee", 25, "i think this guy helps take out\nthe trash?")
     w.is_staff = true
     return w
 end
 
 -- Helper to make room exits
-function make_exit(target_room, lock_fn)
+function make_exit(target_room, lock_fn, label)
     return {
-        to   = target_room,
-        lock = lock_fn -- nil if unlocked, or a function(exit)
+        to    = target_room,
+        lock  = lock_fn, -- nil if unlocked, or a function(exit)
+        label = label
     }
+end
+
+function wall_lock(msg)
+    return function()
+        say(msg)
+        return false
+    end
 end
 
 -- Reusable factory for key/item locks
@@ -412,10 +589,21 @@ function make_room(props)
         name = props.name or "room",
         description = props.description or "an empty room.",
         objects     = props.objects or {},
-        directions  = props.directions or {}
+        directions  = props.directions or {},
+        floor       = props.floor,
+        mx          = props.mx,
+        my          = props.my,
+        visited     = false
     }
     add(rooms, r)
     return r
+end
+
+function visit_room(r)
+    if r and r.mx != nil and not r.visited then
+        r.visited = true
+        mset(r.mx, r.my, 47)
+    end
 end
 
 function make_object(props)
@@ -614,7 +802,7 @@ end
 
 function make_bearskin_rug()
     local o = make_object{
-        spr          = 26,
+        spr          = 30,
         name         = "bearskin rug",
         description  = "a thick, black bearskin rug.\ni wonder who got the bear?",
         health       = nil,
@@ -711,7 +899,7 @@ end
 
 function make_dish(name, description, spr)
     return make_object{
-        spr          = spr or 26,
+        spr          = spr or 27,
         name         = name,
         description  = description,
         health       = nil,
@@ -722,7 +910,7 @@ end
 
 function make_counter()
     local o = make_object{
-        spr         = 26,
+        spr         = 37,
         name        = "counter",
         description = "it appears to be linoleum.",
         health      = nil,
@@ -737,7 +925,7 @@ function make_counter()
 end
 
 function make_patron(name, dish_name, order_msg, waiting_msg, served_msg, spr)
-    local p = make_npc(order_msg, name, spr or 26)
+    local p = make_npc(order_msg, name, spr or 25)
     p.ordered = false
     p.served = false
     p.interaction = function()
@@ -778,7 +966,7 @@ function make_cook(patrons, counter)
         if story_stage == "key_quest" then
             local key = find_item("pantry key")
             if not (key or pantry_unlocked()) then
-                say("c'mon, we don't have all day!")
+                say("c'mon, we don't have all day!\ngo find the key in the den!")
                 return
             end
             if key then del(inventory, key) end
@@ -795,9 +983,9 @@ function make_cook(patrons, counter)
             say("you need to take people's\norders and give them what they\nwant.  kapeesh?")
         elseif not dishes_made then
             dishes_made = true
-            add(counter.contents, make_dish("alfredo", "chicken fettuccine alfredo,\ndelish!", 26))
-            add(counter.contents, make_dish("parm", "a chicken parmesan, it's\nmaking you hungry", 26))
-            add(counter.contents, make_dish("burger", "a juicy burger", 26))
+            add(counter.contents, make_dish("alfredo", "chicken fettuccine alfredo,\ndelish!", 27))
+            add(counter.contents, make_dish("parm", "a chicken parmesan, it's\nmaking you hungry", 27))
+            add(counter.contents, make_dish("burger", "a juicy burger", 27))
             say("good work.")
             say("dup dee dum doh, cooking away!")
             say("alright, serve the dishes\ni put on the counter.  with a\nsmile, mind you!")
@@ -832,7 +1020,7 @@ end
 
 function make_tuna()
     return make_object{
-        spr          = 26,
+        spr          = 36,
         name         = "tuna can",
         description  = "\"fish: it's good!\"",
         health       = nil,
@@ -847,7 +1035,7 @@ end
 
 function make_pantry_shelves()
     local o = make_object{
-        spr         = 26,
+        spr         = 31,
         name        = "shelves",
         description = "well worn, wooden shelves",
         health      = nil,
@@ -871,7 +1059,7 @@ end
 
 function make_office_bookshelf(on_solve)
     local o = make_object{
-        spr          = 26,
+        spr          = 29,
         name         = "bookshelf",
         description  = "a solid bookshelf.\nquite handsome.",
         health       = nil,
@@ -922,7 +1110,7 @@ end
 
 function make_alien()
     return make_object{
-        spr            = 26,
+        spr            = 38,
         name           = "alien",
         description    = "a little bug eyed creature.\nwhat even is he?",
         health         = 10,
@@ -943,7 +1131,7 @@ function make_cat()
     local c = make_npc(
         "    \"hisss\"\ndid he just swipe at you?\nwhere'd you learn your manners?",
         "cat",
-        26,
+        24,
         "an orange tabby cat.  mean!",
         "*scratch!*\nouch! he doesn't seem to be\nwanting to be picked up..."
     )
@@ -964,7 +1152,7 @@ end
 
 function make_mouse_hole()
     local o = make_object{
-        spr         = 26,
+        spr         = 34,
         name        = "mouse hole",
         description = "a hole in the wall, if you will.",
         health      = nil,
@@ -989,7 +1177,7 @@ end
 -- computer room
 function make_monitor(on_unlock)
     local o = make_object{
-        spr           = 26,
+        spr           = 28,
         name          = "monitor",
         description   = "a super sci-fi computer!",
         health        = nil,
@@ -1020,7 +1208,7 @@ end
 
 function make_computer()
     local o = make_object{
-        spr         = 26,
+        spr         = 39,
         name        = "computer",
         description = "this computer is huge!\nit must be super powerful!",
         health      = nil,
@@ -1091,6 +1279,173 @@ end
 
 
 
+-- spaceship
+function make_portal_console()
+    return make_object{
+        spr          = 46,
+        name         = "console",
+        description  = "a fancy sci-fi console.  you\ncan't make out what it does.",
+        health       = nil,
+        takeable     = false,
+        take_message = "oof, it's sci-fi heavy!  too\nmuch!",
+        hide_odds    = 0.85
+    }
+end
+
+function make_small_alien()
+    return make_object{
+        spr            = 40,
+        name           = "alienito",
+        description    = "he's just a little guy, but he's\nall mean!",
+        health         = 4,
+        damage         = 2,
+        takeable       = true,
+        take_message   = "you stuff the little guy into\nyour pocket.  stop squirming\nyou!",
+        attack_odds    = 0.7,
+        death_message  = "the alienito explodes into gas!",
+        use_message    = "you swing the alien by his feet,\nwhee!",
+        hide_odds      = 0.05,
+        agressable     = true,
+        agressive      = false,
+        attack_message = "the little alien bops you around\nthe knees!  ouch!"
+    }
+end
+
+function make_big_alien()
+    local o = make_object{
+        spr            = 41,
+        name           = "big alien",
+        description    = "wow, this alien is huuge!",
+        health         = 24,
+        damage         = 5,
+        takeable       = false,
+        take_message   = "he's far to large to be carried!",
+        attack_odds    = 0.6,
+        hide_odds      = 0.05,
+        agressable     = true,
+        agressive      = false,
+        attack_message = "he swings a weak punch!"
+    }
+    o.on_attack = function()
+        del(portal_room.objects, o)
+        big_alien_defeated = true
+        say("ouch, i give up.  i go sulk.\nhrmph.")
+    end
+    return o
+end
+
+function make_hover_chair()
+    return make_object{
+        spr           = 42,
+        name          = "hover chair",
+        description   = "a floating hover chair!  so\ncool!",
+        health        = 10,
+        damage        = 9,
+        takeable      = true,
+        take_message  = "you set the chair to follow you.",
+        attack_odds   = 0.85,
+        death_message = "the chair explodes!",
+        use_message   = "you set the chair to ramming\nspeed!",
+        hide_odds     = 0.9
+    }
+end
+
+function make_nav_computer()
+    local o = make_object{
+        spr         = 43,
+        name        = "computer",
+        description = "a futuristic computer, cool\nbeans!",
+        health      = nil,
+        takeable    = false,
+        hide_odds   = 0.8
+    }
+    o.interaction = function()
+        say("this is our plan.  phase 1, send\nour agent to earth to establish\na portal.  phase 2, invade\nearth!! phase 3, enslave the\nhuman race!")
+    end
+    return o
+end
+
+function make_reactor()
+    return make_object{
+        spr          = 44,
+        name         = "reactor",
+        description  = "cool, a nuclear reactor! or\nmaybe not? who knows, you're not\na nuclear physicist!",
+        health       = nil,
+        takeable     = false,
+        take_message = "i wouldn't touch that if i were\nyou.",
+        hide_odds    = 0.9
+    }
+end
+
+function make_reactor_computer()
+    local o = make_object{
+        spr         = 39,
+        name        = "computer",
+        description = "this computer seems to control\nthe reactor.",
+        health      = nil,
+        takeable    = false,
+        hide_odds   = 0.8
+    }
+    local function say_armed()
+        say("warning the reactor is now\noverheating and will imminently\ncause a rapid explosion of\nenergy.")
+        say("that means it's going to\nexplode!")
+    end
+    o.interaction = function()
+        if self_destruct_armed then
+            say_armed()
+            return
+        end
+        if code_lock(reactor_code, "please input action code:") then
+            self_destruct_armed = true
+            add(portal_room.objects, make_big_alien())
+            say_armed()
+        end
+    end
+    return o
+end
+
+function make_stasis_pods()
+    local o = make_object{
+        spr         = 45,
+        name        = "stasis pod",
+        description = "a pod to keep a lifeform in\nperfect hibernation.  jeepers!",
+        health      = nil,
+        takeable    = false,
+        hide_odds   = 0.85
+    }
+    o.interaction = function()
+        if compatriots_freed then
+            say("the pod is empty.")
+        else
+            say("gah, looks like someone is\ninside!")
+        end
+    end
+    return o
+end
+
+function make_stasis_computer()
+    local o = make_object{
+        spr         = 39,
+        name        = "computer",
+        description = "the stasis control computer.\nfuturistic!",
+        health      = nil,
+        takeable    = false,
+        hide_odds   = 0.8
+    }
+    o.interaction = function()
+        if compatriots_freed then
+            say("the computer has no use to you\nnow.  all that's left is to put\nthe code in the reactor and run.\nthe code is 806413.")
+            return
+        end
+        compatriots_freed = true
+        say("you turn off the hibernation and\nrelease your compatriots!  they\nseem a bit disoriented.")
+        say("\"quick, we gotta get outta here\nand leave the spaceship!\"  you\nstart to lead the way, but the\nmanager grabs your arm.")
+        say("\"we can't leave without doing\nsomething.  i must do something\nto make things right!")
+        say("go to the reactor and key in\n806413! then get out of here,\nthat will cause the spaceship to\nself-destruct!\"")
+    end
+    return o
+end
+
 -- common interaction types
 function show_contents(contents, empty_msg)
     object_menu = contents
@@ -1103,6 +1458,10 @@ function show_contents(contents, empty_msg)
     if not chosen then return false end -- backed out!
 
     if chosen.takeable then
+        if #inventory >= max_inventory then
+            say(inventory_full_msg)
+            return false
+        end
         add(inventory, chosen)
         deli(contents, idx)
     end

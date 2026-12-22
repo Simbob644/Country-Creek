@@ -13,6 +13,9 @@ code_menu = {0,0,0,0}
 -- takes rooms
 navigation_menu = nil
 
+map_floor = 1
+map_cursor = nil
+
 vert_item_split = 10
 hor_item_split = 58
 
@@ -21,6 +24,7 @@ amenu_y = 80
 
 omenu_x = 18
 omenu_y = 38
+imenu_y = 28
 
 cmenu_x = 18
 cmenu_y = 40
@@ -42,7 +46,21 @@ function _init()
 end
 
 function _update()
-    if active_menu == object_menu or active_menu == action_menu then
+    if active_menu == map_menu then
+        if btnp(0) then map_move_cursor(-1, 0)
+        elseif btnp(1) then map_move_cursor(1, 0)
+        elseif btnp(2) then map_move_cursor(0, -1)
+        elseif btnp(3) then map_move_cursor(0, 1)
+        end
+
+        if btnp(🅾️) then
+            local max_f = portal_room.visited and 3 or 2
+            map_floor = (map_floor % max_f) + 1
+            map_cursor = map_select_default(map_floor)
+        elseif btnp(❎) then
+            assert(coresume(l))
+        end
+    elseif active_menu == object_menu or active_menu == action_menu then
         if btnp(1) then
             hover_item += 1
         elseif btnp(0) then
@@ -134,11 +152,12 @@ function _draw()
 
     -- update object stage menu
     if object_menu != nil then
+        local menu_y = object_menu == inventory and imenu_y or omenu_y
         local j = 0
         for i in ipairs(object_menu) do
             j = j + (i % 2)
             item_x = omenu_x + (hor_item_split * ((i + 1) % 2))
-            item_y = (j * vert_item_split) + omenu_y
+            item_y = (j * vert_item_split) + menu_y
 
             if active_menu == object_menu and hover_item == i then
                 spr(0, item_x - 10, item_y - 1)
@@ -173,21 +192,47 @@ function _draw()
         spr(32,56,40,2,2)
         local room = current_room.directions.north
         if room then
-            print(room.to.name,65-(#room.to.name)*2,31)
+            local lbl = room.label or room.to.name
+            print(lbl,65-(#lbl)*2,31)
         end
         room = current_room.directions.south
         if room then
-            print(room.to.name,65-(#room.to.name)*2,60)
+            local lbl = room.label or room.to.name
+            print(lbl,65-(#lbl)*2,60)
         end
         room = current_room.directions.east
         if room then
-            print(room.to.name,76,46)
+            local lbl = room.label or room.to.name
+            print(lbl,76,46)
         end
         room = current_room.directions.west
         if room then
-            print(room.to.name,max(0,52-((#room.to.name)*4)),46)
+            local lbl = room.label or room.to.name
+            print(lbl,max(0,52-((#lbl)*4)),46)
         end
         
+    end
+
+    -- draw map in object menu area
+    if active_menu == map_menu then
+        local f = map_floors[map_floor]
+        print(f.name, 64 - #f.name * 2, 30, 7)
+        local ox = 64 - f.w * 4
+        local oy = 40
+        map(f.mx, f.my, ox, oy, f.w, f.h)
+        if current_room.floor == map_floor and flr(time() * 2) % 2 == 0 then
+            local cx = ox + (current_room.mx - f.mx) * 8
+            local cy = oy + (current_room.my - f.my) * 8
+            rectfill(cx + 1, cy + 1, cx + 6, cy + 6, 8)
+        end
+        if map_cursor then
+            local rx = ox + (map_cursor.mx - f.mx) * 8
+            local ry = oy + (map_cursor.my - f.my) * 8
+            rect(rx, ry, rx + 7, ry + 7, 8)
+            print(map_cursor.name, 64 - #map_cursor.name * 2, 68, 7)
+        else
+            print("unexplored", 44, 68, 6)
+        end
     end
 end
 
@@ -212,6 +257,15 @@ end
 function say(text)
     action_menu = dialogue_menu
     choose(action_menu, text)
+end
+
+function enemy_attack(o)
+    if rnd() < o.attack_odds then
+        health -= o.damage
+        say(o.attack_message.."\n"..tostr(o.damage).." damage to player!")
+    else
+        say(o.attack_message.."\nmissed!")
+    end
 end
 
 -- verb dispatch table
@@ -245,6 +299,9 @@ verbs = {
         else
             say(weapon.use_message.."\nyou missed!")
         end
+        if attacked.on_attack then
+            attacked.on_attack()
+        end
         return true
     end,
 
@@ -258,6 +315,10 @@ verbs = {
         if not chosen then return false end -- backed out!
 
         if chosen.takeable then
+            if #inventory >= max_inventory then
+                say(inventory_full_msg)
+                return false
+            end
             add(inventory, chosen)
             deli(current_room.objects, idx)
         end
@@ -288,6 +349,7 @@ verbs = {
             local chosen, idx = choose(object_menu, "look at what?", true)
             if not chosen then return false end -- backed out!
 
+            object_menu = nil
             say(chosen.description)
         end
         return false
@@ -310,7 +372,7 @@ verbs = {
             say(chosen.description.."\nit doesn't do anything.")
         end
 
-        return false
+        return true
     end,
 
     ["hide"] = function()
@@ -349,14 +411,66 @@ verbs = {
         if exit.lock and not exit.lock(exit) then
             return false
         end
-    
-        current_room = exit.to
-        say("you head "..dir..".")
 
-        
+        for o in all(current_room.objects) do
+            if o.agressive then
+                enemy_attack(o)
+            end
+        end
+        if health <= 0 then return false end
+
+        current_room = exit.to
+        visit_room(current_room)
+        say("you head "..dir..".")
+        return true
+    end,
+
+    ["map"] = function()
+        object_menu = nil
+        action_menu = map_menu
+        map_floor = current_room.floor or 1
+        map_cursor = map_select_default(map_floor)
+        narration = "map"
+        active_menu = map_menu
+        hover_item = 1
+        yield()
         return false
     end
 }
+
+function map_select_default(fl)
+    if current_room.floor == fl and current_room.visited then
+        return current_room
+    end
+    for r in all(rooms) do
+        if r.floor == fl and r.visited then
+            return r
+        end
+    end
+    return nil
+end
+
+function map_move_cursor(dx, dy)
+    if not map_cursor then return end
+    local best = nil
+    local best_score = 999
+    for r in all(rooms) do
+        if r.floor == map_floor and r.visited and r != map_cursor then
+            local ddx = r.mx - map_cursor.mx
+            local ddy = r.my - map_cursor.my
+            local primary = ddx * dx + ddy * dy
+            if primary > 0 then
+                local secondary = abs(ddx * dy - ddy * dx)
+                local score = primary + secondary * 2
+                if score < best_score then
+                    best_score = score
+                    best = r
+                end
+            end
+        end
+    end
+    if best then map_cursor = best end
+end
 
 function loop()
     play_intro()
@@ -383,12 +497,7 @@ function loop()
                     say(o.death_message)
                 else
                     if o.agressive then
-                        if rnd() < o.attack_odds then
-                            health -= o.damage
-                            say(o.attack_message.."\n"..tostr(o.damage).." damage to player!")
-                        else
-                            say(o.attack_message.."\nmissed!")
-                        end
+                        enemy_attack(o)
                     end
                     if o.agressable then
                         o.agressive = not hidden
@@ -400,9 +509,13 @@ function loop()
         -- death
         if health <= 0 then
             action_menu = death_menu
-            local chosen = choose(action_menu,"you died.\n\"he had so much promise\" :(")
+            local chosen = choose(action_menu, rnd(death_messages))
             if chosen == "continue?" then
-                reload()
+                if portal_checkpoint then
+                    respawn_at_computer_room()
+                else
+                    run()
+                end
             else
                 stop()
             end

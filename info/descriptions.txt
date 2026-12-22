@@ -189,3 +189,100 @@ You made it out.  Just in time, too! The whole building explodes in a fiery infe
 You never know why the aliens never abducted you, but you do know one thing: you need better choice of workplace.
 <new page>
 The end
+
+
+=====================================================
+10. WALL DIRECTIONS & INVENTORY FULL
+=====================================================
+(Imported into src/data.lua and src/main.lua.)
+
+[staff room -> south: window] USER NOTE: "this should change after the abduction"
+Before message: the window looks out to the countryside.  Beautiful in the afternoon sun!
+After message: You can hardly see the creek outside, except by the moonlight.
+
+[den -> north: fireplace]
+message:  There's a roaring fire, toasty!
+
+[north hallway -> west: window]
+message: the window shows the parking lot.  Not a great view.
+
+[inventory full] (shown when trying to take an item at 8/8 capacity)
+message (optional, default: your inventory is full!):  Your pockets are stuffed to bursting!
+
+
+=====================================================
+11. SPACESHIP (PORTAL, NAV, REACTOR, STASIS ROOMS)
+=====================================================
+(Imported into src/data.lua.)
+
+[portal room]
+room description: wow!  A futuristic spaceship!
+can't leave (compatriots still trapped): USER NOTE: "you can leave the spaceship.  It is only after you save your compatriots that you can't go back until you set the destruct."
+can't leave (reactor code not inputted yet): you still need to stop the alien invasion.  Given the opportunity to do the right thing, one is morally obligated to perform.
+can't leave (big alien blocking the closet door): the door is blocked by that big alien's voluptuous body.
+
+[portal room — console] (2 consoles/desks in portal room; spr 26)
+name (optional, default: console):
+description: a fancy sci-fi console.  You can't make out what it does.
+take_message (optional, default: you can't take that!): oof, it's sci-fi heavy!  Too much!
+
+[portal room — small alien] (extra-small pick-up-able alien; spr 26)
+name (optional, default: small alien): alienito
+description: he's just a little guy, but he's all mean!
+take_message: you stuff the little guy into your pocket.  Stop squirming you!
+use_message (when swung as a weapon): you swing the alien by his feet, whee!
+attack_message (when it attacks you): the little alien bops you around the knees!  Ouch!
+death_message: the alienito explodes into gas!
+
+[portal room — big alien] (spawns when self-destruct is armed; gives up after 1 attack; spr 26)
+name (optional, default: big alien): 
+description: wow, this alien is huuge!
+take_message (optional, default: you can't take that!): he's far to large to be carried!
+attack_message (if he gets a hit before you attack him): he swings a weak punch!
+surrender_msg (when attacked once; use <new page> for multiple pages): ouch, I give up.  I go sulk. Hrmph.
+
+[nav room]
+room description: it's the navigation room! Wow, what the sci-fi!
+west window message: you can see the vastness of space.  It makes you thoughtful...
+
+[nav room — magnificent hover chair] (takeable cover/weapon; spr 26)
+name (optional, default: hover chair):
+description: a floating hover chair!  So cool!
+take_message: you set the chair to follow you.
+use_message: you set the chair to ramming speed!
+death_message: the chair explodes!
+
+[nav room — computer] (shows alien plan to invade earth; spr 26)
+name (optional, default: computer): 
+description: a futuristic computer, cool beans!
+interaction (plan to invade earth; use <new page> for multiple pages): this is our plan.  Phase 1, send our agent to earth to establish a portal.  Phase 2, invade earth!! Phase 3, enslave the human race!
+
+[reactor room]
+room description: pipes and valves and whirring and spinning everywhere!  Looks like the reactor room!
+
+[reactor room — reactor] (spr 26)
+name (optional, default: reactor):
+description: cool, a nuclear reactor! Or maybe not? Who knows, you're not a nuclear physicist!
+take_message (optional, default: you can't take that!): I wouldn't touch that if I were you.
+
+[reactor room — reactor computer] (code 806413; arms self-destruct & spawns big alien; spr 26)
+name (optional, default: computer):
+description: this computer seems to control the reactor.
+code_prompt (optional, default: input code): please input action code:
+armed_msg (when 806413 is entered; use <new page> for multiple pages): warning the reactor is now overheating and will imminently cause a rapid explosion of energy. <new page> that means it's going to explode!
+already_armed_msg (if interacted with again after arming): (same as above)
+
+[stasis room]
+room description: a room full of stasis pods, creepy!
+
+[stasis room — stasis pods] (spr 26)
+name (optional, default: stasis pod):
+description: a pod to keep a lifeform in perfect hibernation.  Jeepers!
+before_free_msg (inspecting pods while compatriots are inside): gah, looks like someone is inside!
+after_free_msg (inspecting pods after compatriots leave): the pod is empty.
+
+[stasis room — stasis computer] (releases compatriots; manager gives code 806413; spr 26)
+name (optional, default: computer):
+description: the stasis control computer.  Futuristic!
+release_msg (releasing them, telling them to leave, manager giving code 806413 & unlocking front door; use <new page> for multiple pages): you turn off the hibernation and release your compatriots!  They seem a bit disoriented. <new page> "quick, we gotta get outta here and leave the spaceship!"  You start to lead the way, but the manager grabs your arm. <new page> "we can't leave without doing something.  I must do something to make things right!  Go to the reactor and key in 806413! Then get out of here, that will cause the spaceship to self-destruct!"
+already_freed_msg (if interacted with again; helpful to remind code 806413): the computer has no use to you now.  All that's left is to put the code in the reactor and run.  The code is 806413.
