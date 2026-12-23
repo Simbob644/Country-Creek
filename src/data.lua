@@ -3,7 +3,8 @@ inventory = {}
 max_inventory = 8
 inventory_full_msg = "your pockets are stuffed to\nbursting!"
 hidden = false
-health = 15
+max_health = 20
+health = max_health
 
 function init_data()
     
@@ -205,7 +206,7 @@ function init_data()
         floor = 2, mx = 4, my = 1,
         description = "a guest room.  seems a bit in a\ntizzy, items strewn about.",
         objects = {
-            make_desk({make_computer_key()}),
+            make_desk({make_computer_key(), make_journal()}),
             make_briefcase(),
             make_bed()
         }
@@ -243,7 +244,9 @@ function init_data()
         objects = {
             make_monitor(function()
                 portal_checkpoint = true
-                landing.directions.south = make_exit(portal_room, nil, "portal")
+                landing.directions.south = make_exit(portal_room, nil, "closet")
+                south_hallway.description = "there's that humming.  it's\ncoming from the south."
+                landing.description = "there's a strange light from\nunder the closet door."
                 add(office.objects, make_alien())
             end),
             make_computer()
@@ -439,7 +442,7 @@ function respawn_at_computer_room()
             o.agressive = false
         end
     end
-    health = 15
+    health = max_health
     hidden = false
     just_hid = false
     current_room = computer_room
@@ -603,6 +606,11 @@ function visit_room(r)
     if r and r.mx != nil and not r.visited then
         r.visited = true
         mset(r.mx, r.my, 47)
+        if r == portal_room then
+            landing.directions.south.label = "portal"
+            south_hallway.description = "the south part of the hall.\ncomfy carpet."
+            landing.description = "the staircase landing."
+        end
     end
 end
 
@@ -713,7 +721,7 @@ end
 function make_cabinet()
     local o = make_object{
         spr           = 9,
-        name          = "cabinet",
+        name          = "locker",
         description   = "classic locked lockers.",
         health        = nil,
         damage        = 10,
@@ -1072,36 +1080,58 @@ function make_office_bookshelf(on_solve)
         "the last battle",
         "oliver twist"
     }
+    local ordinals = {"1st", "2nd", "3rd"}
     local solved = false
-    local swap_menu = {
-        "swap 1 & 2",
-        "swap 2 & 3",
-        "swap 1 & 3"
-    }
     o.interaction = function()
         if solved then
             say("that was so cool!")
             return
         end
         object_menu = nil
+        local order = {}
         while not solved do
-            local prompt = o.description.."\n\n1. "..books[1].."\n2. "..books[2].."\n3. "..books[3]
-            action_menu = swap_menu
-            local _, idx = choose(action_menu, prompt, true)
-            if not idx then return end
-            if idx == 1 then
-                books[1], books[2] = books[2], books[1]
-            elseif idx == 2 then
-                books[2], books[3] = books[3], books[2]
-            elseif idx == 3 then
-                books[1], books[3] = books[3], books[1]
+            local prompt = "pick the book order:\n1. "..books[1].."\n2. "..books[2].."\n3. "..books[3]
+            if #order > 0 then
+                prompt = prompt.."\n"
+                for i, b in ipairs(order) do
+                    prompt = prompt.."\n"..ordinals[i]..": "..books[b]
+                end
             end
-            if books[1] == "the last battle"
-                and books[2] == "oliver twist"
-                and books[3] == "the screwtape letters" then
-                solved = true
-                if on_solve then on_solve() end
-                say("there is a clunking sound and\nthe bookshelf slides away to\nreveal a secret room!  wizard!")
+            local menu = {}
+            local map_idx = {}
+            if #order < 3 then
+                for i = 1, 3 do
+                    local picked = false
+                    for b in all(order) do
+                        if b == i then picked = true end
+                    end
+                    if not picked then
+                        add(menu, "book "..i)
+                        add(map_idx, i)
+                    end
+                end
+            else
+                add(menu, "submit")
+            end
+            if #order > 0 then
+                add(menu, "reset")
+            end
+            action_menu = menu
+            local choice, idx = choose(action_menu, prompt, true)
+            if not choice then return end
+            if choice == "reset" then
+                order = {}
+            elseif choice == "submit" then
+                if order[1] == 2 and order[2] == 3 and order[3] == 1 then
+                    solved = true
+                    if on_solve then on_solve() end
+                    say("there is a clunking sound and\nthe bookshelf slides away to\nreveal a secret room!  wizard!")
+                else
+                    say("it doesn't do anything.")
+                    order = {}
+                end
+            else
+                add(order, map_idx[idx])
             end
         end
     end
@@ -1256,6 +1286,19 @@ function make_computer_key()
     c.take_message = "whatever it is,\nyou're taking it."
     return c
 end
+function make_journal()
+    return make_object{
+        spr          = 6,
+        name         = "journal",
+        description  = "jan 21\ngood haul today.  i don't know\nwhat this weird thingy is, but i\npicked it off the manager as he\nwalked by.  partly cloudy.",
+        health       = nil,
+        damage       = 1,
+        takeable     = true,
+        take_message = "you pick up the journal",
+        attack_odds  = 0.01,
+        hide_odds    = 0
+    }
+end
 
 -- guest room 2 (alien)
 function make_half_note1()
@@ -1319,7 +1362,7 @@ function make_big_alien()
         health         = 24,
         damage         = 5,
         takeable       = false,
-        take_message   = "he's far to large to be carried!",
+        take_message   = "he's far too large to be\ncarried!",
         attack_odds    = 0.6,
         hide_odds      = 0.05,
         agressable     = true,

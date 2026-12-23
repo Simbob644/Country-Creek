@@ -32,12 +32,14 @@ Placeholder sprite is in **slot `26`** of `country-creek.p8` (pink border with w
 - [x] **reactor computer** (`make_reactor_computer` in `src/data.lua`) — 39
 - [x] **stasis pod** (`make_stasis_pods` in `src/data.lua`) — 45
 - [x] **stasis computer** (`make_stasis_computer` in `src/data.lua`) — 39
+- [x] **pickpocket's journal** (`make_journal` in `src/data.lua`) — 6
 
 ### Writing Needed
 - [x] Fill out `info/descriptions.txt` for the base rooms, objects, keys, notes, and locks.
 - [x] Fill out **section 9** of `info/descriptions.txt` (intro, cook's quest, staff meeting, manager, waiter, abduction, front door, ending).
 - [x] Fill out **section 10** of `info/descriptions.txt` (staff room window, den fireplace, north hallway window).
 - [x] Fill out **section 11** of `info/descriptions.txt` (spaceship rooms, objects, computers, big/small alien, locks).
+- [x] Fill out **section 12** of `info/descriptions.txt` (pickpocket's journal entry, plus temporary `south_hallway` and `landing` descriptions pointing to the closet after the computer turns on).
 
 ### Design / Plot Needed
 - [x] **Flesh out the alien spaceship section** — sketched in `info/IMG_0097.heic` and implemented.
@@ -56,3 +58,5 @@ Placeholder sprite is in **slot `26`** of `country-creek.p8` (pink border with w
   - [x] Wire the front door lock to `end_game()` once compatriots are freed and self-destruct is armed
   - [x] Doors changing dynamically (`landing` south `closet` turns into `portal` -> `portal_room` after unlocking the computer)
 - [x] **Support directions that don't go anywhere** (staff room window, den fireplace, north hallway window, lobby front door — using dummy rooms + locks; elevator removed).
+- [x] **Add pickpocket's journal to Guest Room 1 desk** (`guest_room1` desk contents, using text from section 12 of `info/descriptions.txt`).
+- [x] **Temporarily update `south_hallway` and `landing` descriptions** after activating the computer in `computer_room` (pointing the player to the closet), and restore their original descriptions once the player enters `portal_room` (using text from section 12 of `info/descriptions.txt`).

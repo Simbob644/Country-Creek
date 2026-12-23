@@ -237,7 +237,7 @@ death_message: the alienito explodes into gas!
 [portal room — big alien] (spawns when self-destruct is armed; gives up after 1 attack; spr 26)
 name (optional, default: big alien): 
 description: wow, this alien is huuge!
-take_message (optional, default: you can't take that!): he's far to large to be carried!
+take_message (optional, default: you can't take that!): he's far too large to be carried!
 attack_message (if he gets a hit before you attack him): he swings a weak punch!
 surrender_msg (when attacked once; use <new page> for multiple pages): ouch, I give up.  I go sulk. Hrmph.
 
@@ -286,3 +286,21 @@ name (optional, default: computer):
 description: the stasis control computer.  Futuristic!
 release_msg (releasing them, telling them to leave, manager giving code 806413 & unlocking front door; use <new page> for multiple pages): you turn off the hibernation and release your compatriots!  They seem a bit disoriented. <new page> "quick, we gotta get outta here and leave the spaceship!"  You start to lead the way, but the manager grabs your arm. <new page> "we can't leave without doing something.  I must do something to make things right!  Go to the reactor and key in 806413! Then get out of here, that will cause the spaceship to self-destruct!"
 already_freed_msg (if interacted with again; helpful to remind code 806413): the computer has no use to you now.  All that's left is to put the code in the reactor and run.  The code is 806413.
+
+
+=====================================================
+12. POLISH: PICKPOCKET'S JOURNAL & CLOSET PORTAL CLUES
+=====================================================
+(Imported into src/data.lua.)
+
+[guest room 1 desk — pickpocket's journal] (in pickpocket's desk alongside thingy; spr 6 or new sprite)
+name (optional, default: journal):
+sprite (optional, default: 6):
+take_message (optional, default: you pick up the journal):
+entry (shown when looking at it; use <new page> if multi-page):
+Jan 21
+Good haul today.  I don't know what this weird thingy is, but I picked it off the manager as he walked by.  Partly cloudy.
+
+[portal clue room descriptions] (shown after activating the computer in computer room, until you enter the spaceship)
+south hallway temporary description: there's that humming.  It's coming from the south.
+landing temporary description: there's a strange light from under the closet door.

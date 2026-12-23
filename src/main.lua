@@ -387,6 +387,9 @@ verbs = {
         if rnd() < chosen.hide_odds then
             hidden = true
             just_hid = true
+            for o in all(current_room.objects) do
+                o.agressive = false
+            end
             say("you hid successfully!")
         else
             say("you didn't hide well enough.")
@@ -413,7 +416,7 @@ verbs = {
         end
 
         for o in all(current_room.objects) do
-            if o.agressive then
+            if o.agressive and not hidden then
                 enemy_attack(o)
             end
         end
@@ -422,7 +425,7 @@ verbs = {
         current_room = exit.to
         visit_room(current_room)
         say("you head "..dir..".")
-        return true
+        return false
     end,
 
     ["map"] = function()
@@ -496,7 +499,7 @@ function loop()
                     del(current_room.objects, o)
                     say(o.death_message)
                 else
-                    if o.agressive then
+                    if o.agressive and not hidden then
                         enemy_attack(o)
                     end
                     if o.agressable then
