@@ -368,7 +368,9 @@ end
 -- story
 function play_intro()
     object_menu = nil
+    show_inn = true
     for page in all(intro_pages) do say(page) end
+    show_inn = false
 end
 
 function front_door_lock()

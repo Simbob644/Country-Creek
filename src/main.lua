@@ -115,6 +115,10 @@ function _draw()
     cls()
     color(7)
 
+    if show_inn then
+        spr(64,64,88,4,4)
+    end
+
     -- update narration
     print("\n")
     print(narration)
